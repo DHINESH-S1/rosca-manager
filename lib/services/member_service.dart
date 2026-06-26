@@ -1,0 +1,24 @@
+import '../database/database_helper.dart';
+import '../models/member.dart';
+
+class MemberService {
+  Future<int> addMember(Member member) async {
+    final db = await DatabaseHelper.instance.database;
+
+    return await db.insert('members', member.toMap());
+  }
+
+  Future<List<Member>> getMembers() async {
+    final db = await DatabaseHelper.instance.database;
+
+    final result = await db.query('members');
+
+    return result.map((e) => Member.fromMap(e)).toList();
+  }
+
+  Future<int> deleteMember(int id) async {
+    final db = await DatabaseHelper.instance.database;
+
+    return await db.delete('members', where: 'id = ?', whereArgs: [id]);
+  }
+}
