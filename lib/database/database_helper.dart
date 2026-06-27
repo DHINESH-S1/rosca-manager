@@ -17,20 +17,31 @@ class DatabaseHelper {
 
   Future<Database> _initDB(String filePath) async {
     final dbPath = await getDatabasesPath();
-
     final path = join(dbPath, filePath);
 
     return await openDatabase(path, version: 1, onCreate: _createDB);
   }
 
-  Future _createDB(Database db, int version) async {
+  Future<void> _createDB(Database db, int version) async {
+    // Members Table
     await db.execute('''
       CREATE TABLE members(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT,
+        name TEXT NOT NULL,
         phone TEXT,
         address TEXT,
         totalAccounts INTEGER
+      )
+    ''');
+
+    // Accounts Table
+    await db.execute('''
+      CREATE TABLE accounts(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        memberId INTEGER,
+        accountNumber INTEGER,
+        startDate TEXT,
+        status TEXT
       )
     ''');
   }

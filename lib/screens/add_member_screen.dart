@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/member.dart';
+import '../models/account.dart';
 import '../services/member_service.dart';
+import '../services/account_service.dart';
 
 class AddMemberScreen extends StatefulWidget {
   const AddMemberScreen({super.key});
@@ -15,20 +17,69 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   final addressController = TextEditingController();
 
   final memberService = MemberService();
+  final accountService = AccountService();
+
+  int selectedAccounts = 1;
+  bool isSaving = false;
 
   Future<void> saveMember() async {
-    if (nameController.text.isEmpty) return;
+    if (nameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Please enter member name")));
+      return;
+    }
 
-    final member = Member(
-      name: nameController.text,
-      phone: phoneController.text,
-      address: addressController.text,
-    );
+    setState(() {
+      isSaving = true;
+    });
 
-    await memberService.addMember(member);
+    try {
+      final member = Member(
+        name: nameController.text.trim(),
+        phone: phoneController.text.trim(),
+        address: addressController.text.trim(),
+        totalAccounts: selectedAccounts,
+      );
 
-    if (mounted) {
-      Navigator.pop(context, true);
+      final memberId = await memberService.addMember(member);
+
+      print("Member ID: $memberId");
+      print("Selected Accounts: $selectedAccounts");
+
+      for (int i = 1; i <= selectedAccounts; i++) {
+        print("Creating Account $i");
+
+        await accountService.addAccount(
+          Account(
+            memberId: memberId,
+            accountNumber: i,
+            startDate: DateTime.now().toIso8601String(),
+          ),
+        );
+
+        print("Account $i created");
+      }
+
+      print("All accounts created");
+
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      print("ERROR: $e");
+
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text("Error: $e")));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          isSaving = false;
+        });
+      }
     }
   }
 
@@ -40,36 +91,69 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
             TextField(
               controller: nameController,
-              decoration: const InputDecoration(labelText: "Member Name"),
+              decoration: const InputDecoration(
+                labelText: "Member Name",
+                border: OutlineInputBorder(),
+              ),
             ),
 
             const SizedBox(height: 20),
 
             TextField(
               controller: phoneController,
-              decoration: const InputDecoration(labelText: "Phone Number"),
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: "Phone Number",
+                border: OutlineInputBorder(),
+              ),
             ),
 
             const SizedBox(height: 20),
 
             TextField(
               controller: addressController,
-              decoration: const InputDecoration(labelText: "Address"),
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: "Address",
+                border: OutlineInputBorder(),
+              ),
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(height: 20),
+
+            DropdownButtonFormField<int>(
+              value: selectedAccounts,
+              decoration: const InputDecoration(
+                labelText: "Number of Accounts",
+                border: OutlineInputBorder(),
+              ),
+              items: [1, 2, 3, 4, 5]
+                  .map((e) => DropdownMenuItem(value: e, child: Text("$e")))
+                  .toList(),
+              onChanged: (value) {
+                setState(() {
+                  selectedAccounts = value!;
+                });
+              },
+            ),
+
+            const SizedBox(height: 35),
 
             SizedBox(
               width: double.infinity,
+              height: 55,
               child: ElevatedButton(
-                onPressed: saveMember,
-                child: const Text("Save Member"),
+                onPressed: isSaving ? null : saveMember,
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                child: isSaving
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text("Save Member", style: TextStyle(fontSize: 18)),
               ),
             ),
           ],
