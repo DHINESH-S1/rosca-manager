@@ -44,5 +44,38 @@ class DatabaseHelper {
         status TEXT
       )
     ''');
+
+    await db.execute('''
+CREATE TABLE payments(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  accountId INTEGER,
+  weekNumber INTEGER,
+  status TEXT,
+  fine REAL,
+  paidDate TEXT,
+  remarks TEXT
+)
+''');
+
+    await db.execute('''
+CREATE TABLE loans(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  accountId INTEGER,
+  amount REAL,
+  interest REAL,
+  paidAmount REAL,
+  startDate TEXT,
+  isActive INTEGER
+)
+''');
+
+    await db.execute('''
+CREATE TABLE loan_payments(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  loanId INTEGER,
+  amount REAL,
+  paymentDate TEXT
+)
+''');
   }
 }

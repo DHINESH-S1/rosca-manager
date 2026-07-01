@@ -3,6 +3,7 @@ import '../models/member.dart';
 import '../models/account.dart';
 import '../services/member_service.dart';
 import '../services/account_service.dart';
+import '../services/payment_service.dart';
 
 class AddMemberScreen extends StatefulWidget {
   const AddMemberScreen({super.key});
@@ -18,6 +19,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
   final memberService = MemberService();
   final accountService = AccountService();
+  final paymentService = PaymentService();
 
   int selectedAccounts = 1;
   bool isSaving = false;
@@ -45,12 +47,11 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       final memberId = await memberService.addMember(member);
 
       print("Member ID: $memberId");
-      print("Selected Accounts: $selectedAccounts");
 
       for (int i = 1; i <= selectedAccounts; i++) {
         print("Creating Account $i");
 
-        await accountService.addAccount(
+        final accountId = await accountService.addAccount(
           Account(
             memberId: memberId,
             accountNumber: i,
@@ -58,10 +59,14 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
           ),
         );
 
-        print("Account $i created");
+        print("Account $i created. ID = $accountId");
+
+        await paymentService.create54Weeks(accountId);
+
+        print("54 weeks created for Account $i");
       }
 
-      print("All accounts created");
+      print("All accounts and payments created");
 
       if (mounted) {
         Navigator.pop(context, true);
@@ -81,6 +86,14 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         });
       }
     }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    phoneController.dispose();
+    addressController.dispose();
+    super.dispose();
   }
 
   @override
